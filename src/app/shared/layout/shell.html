@@ -1,0 +1,217 @@
+<div class="min-h-dvh bg-bg" [style.--sbw.px]="maxWidth()">
+  <!-- Voile mobile -->
+  @if (mobileOpen()) { <div class="fixed inset-0 z-30 animate-fade-in bg-slate-900/50 lg:hidden" (click)="mobileOpen.set(false)"></div> }
+
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside class="fixed inset-y-0 left-0 z-40 flex w-[268px] flex-col bg-navy text-white transition-[transform,width] duration-200 lg:w-[var(--sbw)] lg:translate-x-0"
+         [class.-translate-x-full]="!mobileOpen()" [class.translate-x-0]="mobileOpen()">
+    <div class="flex h-[68px] shrink-0 items-center px-5" [class.lg:justify-center]="collapsed()" [class.lg:px-0]="collapsed()">
+      <a routerLink="/" aria-label="Kyao Nexus"><nx-logo [dark]="true" [wordmark]="!collapsed() || mobileOpen()" /></a>
+    </div>
+
+    <!-- Entreprise active -->
+    <div class="relative px-3 pb-3" nxClickOutside (nxClickOutside)="menu() === 'tenant' && menu.set(null)">
+      @if (space === 'platform') {
+        <div class="flex items-center gap-3 rounded-xl bg-white/[0.06] p-2.5" [class.lg:justify-center]="collapsed()">
+          <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10 text-[11px] font-bold">KC</span>
+          <span class="min-w-0 leading-tight" [class.lg:hidden]="collapsed()"><b class="block truncate text-[13px]">Kyao Consulting</b><span class="text-[11px] text-white/50">Administration plateforme</span></span>
+        </div>
+      } @else {
+        <button type="button" class="flex w-full items-center gap-3 rounded-xl bg-white/[0.06] p-2.5 text-left transition-colors hover:bg-white/10" [class.lg:justify-center]="collapsed()"
+                [disabled]="!auth.isPlatformAdmin()" (click)="toggleMenu('tenant')" [attr.title]="ctx.tenant()?.name">
+          @if (ctx.tenant(); as t) { <nx-tenant-logo [monogram]="t.branding.monogram" [color]="t.branding.primaryColor" [logoUrl]="t.branding.logoUrl" [size]="36" /> }
+          <span class="min-w-0 flex-1 leading-tight" [class.lg:hidden]="collapsed()">
+            <b class="block truncate text-[13px]">{{ ctx.tenant()?.name }}</b>
+            <span class="flex items-center gap-1.5 text-[11px] text-white/55"><i class="size-1.5 rounded-full" [class]="ctx.tenant()?.status === 'active' ? 'bg-emerald-400' : 'bg-amber-400'"></i>{{ ctx.tenant()?.status === 'trial' ? 'Période d’essai' : 'Plan ' + ctx.tenant()?.plan }}</span>
+          </span>
+          @if (auth.isPlatformAdmin()) { <nx-icon name="chevron-down" [size]="16" class="text-white/50" [class.lg:hidden]="collapsed()" /> }
+        </button>
+        @if (menu() === 'tenant') {
+          <div class="absolute inset-x-3 top-[62px] z-50 animate-rise overflow-hidden rounded-xl border border-white/10 bg-navy-deep p-1.5 shadow-pop">
+            <p class="px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-white/40 uppercase">Agir pour l’entreprise</p>
+            @for (t of platform.tenants(); track t.id) {
+              <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] hover:bg-white/10" (click)="actAs(t.id)">
+                <nx-tenant-logo [monogram]="t.branding.monogram" [color]="t.branding.primaryColor" [logoUrl]="t.branding.logoUrl" [size]="26" />
+                <span class="min-w-0 flex-1 truncate">{{ t.name }}</span>
+                @if (t.id === ctx.tenantId()) { <nx-icon name="check" [size]="15" class="text-emerald-400" /> }
+              </button>
+            }
+            <div class="my-1 h-px bg-white/10"></div>
+            <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-white/80 hover:bg-white/10" (click)="actAs(null)"><nx-icon name="arrow-left" [size]="15" />Retour à la plateforme</button>
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Navigation -->
+    <nav class="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-4" aria-label="Navigation principale">
+      @for (section of sections(); track section.title) {
+        <div>
+          <p class="px-3 pb-1.5 text-[10px] font-bold tracking-[0.12em] text-white/35 uppercase" [class.lg:hidden]="collapsed()">{{ section.title }}</p>
+          <ul class="space-y-0.5">
+            @for (item of section.items; track item.id) {
+              <li>
+                @if (item.children) {
+                  <button type="button" class="group flex h-10 w-full items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium transition-colors"
+                          [class]="isItemActive(item) ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/[0.07] hover:text-white'" [class.lg:justify-center]="collapsed()" [class.lg:px-0]="collapsed()"
+                          [attr.aria-expanded]="isOpen(item)" [attr.title]="item.label" (click)="toggleItem(item)">
+                    <nx-icon [name]="item.icon" [size]="19" />
+                    <span class="flex-1 truncate text-left" [class.lg:hidden]="collapsed()">{{ item.label }}</span>
+                    @if (item.badge) { <span class="rounded-full bg-danger px-1.5 text-[10.5px] font-bold text-white" [class.lg:hidden]="collapsed()">{{ item.badge }}</span> }
+                    <nx-icon name="chevron-down" [size]="15" class="text-white/40 transition-transform" [class.rotate-180]="isOpen(item)" [class.lg:hidden]="collapsed()" />
+                  </button>
+                  @if (isOpen(item) && !collapsed()) {
+                    <ul class="mt-0.5 mb-1 ml-[22px] animate-fade-in space-y-0.5 border-l border-white/10 pl-3">
+                      @for (c of item.children; track c.route) {
+                        <li><a [routerLink]="c.route" class="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors" [class]="isChildActive(c) ? 'bg-brand font-semibold text-brand-ink' : 'text-white/60 hover:bg-white/[0.07] hover:text-white'">
+                          @if (c.icon) { <nx-icon [name]="c.icon" [size]="15" /> }<span class="truncate">{{ c.label }}</span></a></li>
+                      }
+                    </ul>
+                  }
+                } @else if (item.locked) {
+                  <a routerLink="/app/module-unavailable" [queryParams]="{ module: item.module }" class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium text-white/35 hover:bg-white/[0.05]" [class.lg:justify-center]="collapsed()" [class.lg:px-0]="collapsed()" [attr.title]="item.label + ' — non souscrit'">
+                    <nx-icon [name]="item.icon" [size]="19" /><span class="flex-1 truncate" [class.lg:hidden]="collapsed()">{{ item.label }}</span><nx-icon name="lock" [size]="13" [class.lg:hidden]="collapsed()" />
+                  </a>
+                } @else {
+                  <a [routerLink]="item.route" class="flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium transition-colors" [class.lg:justify-center]="collapsed()" [class.lg:px-0]="collapsed()"
+                     [class]="isItemActive(item) ? 'bg-brand text-brand-ink shadow-sm' : 'text-white/65 hover:bg-white/[0.07] hover:text-white'" [attr.title]="item.label">
+                    <nx-icon [name]="item.icon" [size]="19" /><span class="flex-1 truncate" [class.lg:hidden]="collapsed()">{{ item.label }}</span>
+                  </a>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </nav>
+
+    <!-- Carte utilisateur -->
+    <div class="shrink-0 border-t border-white/10 p-3">
+      <button type="button" class="flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition-colors hover:bg-white/[0.07]" [class.lg:justify-center]="collapsed()" (click)="profileOpen.set(true)">
+        @if (auth.user(); as u) { <nx-avatar [text]="auth.initials()" [color]="u.avatarColor" [size]="34" /> }
+        <span class="min-w-0 flex-1 leading-tight" [class.lg:hidden]="collapsed()"><b class="block truncate text-[13px]">{{ auth.fullName() }}</b><span class="block truncate text-[11px] text-white/50">{{ roleLabel() }}</span></span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ============================ CONTENU ============================ -->
+  <div class="flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200 lg:pl-[var(--sbw)]">
+    <header class="no-print sticky top-0 z-20 flex h-[64px] shrink-0 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur-md sm:px-6">
+      <button type="button" class="btn btn-ghost btn-icon lg:hidden" (click)="mobileOpen.set(true)" aria-label="Ouvrir le menu"><nx-icon name="menu" [size]="20" /></button>
+      <button type="button" class="btn btn-ghost btn-icon hidden lg:inline-flex" (click)="toggleCollapsed()" [attr.aria-label]="collapsed() ? 'Déployer le menu' : 'Réduire le menu'"><nx-icon [name]="collapsed() ? 'panel-left-open' : 'panel-left-close'" [size]="19" /></button>
+
+      <!-- Fil d'Ariane -->
+      <nav class="hidden min-w-0 items-center gap-1.5 text-[13px] md:flex" aria-label="Fil d’Ariane">
+        @for (c of crumbs(); track c.url; let last = $last) {
+          @if (!last) { <a [routerLink]="c.url" class="truncate text-muted hover:text-ink">{{ c.label }}</a><nx-icon name="chevron-right" [size]="14" class="text-faint" /> } @else { <span class="truncate font-semibold text-ink">{{ c.label }}</span> }
+        }
+      </nav>
+
+      <div class="mx-auto hidden w-full max-w-md flex-1 sm:block md:mx-4 xl:mx-auto"><nx-global-search [space]="space" /></div>
+      <div class="flex-1 sm:hidden"></div>
+
+      <div class="flex items-center gap-1">
+        @if (actingTenant(); as t) {
+          <button type="button" class="chip hidden !h-8 xl:inline-flex" (click)="actAs(null)" title="Revenir à la plateforme"><nx-icon name="arrow-left" [size]="13" />Quitter {{ t.shortName }}</button>
+        }
+
+        <button type="button" class="btn btn-ghost btn-icon" (click)="helpOpen.set(true)" [attr.aria-label]="'header.help' | t" [attr.title]="'header.help' | t"><nx-icon name="circle-help" [size]="19" /></button>
+
+        <!-- Langue -->
+        <div class="relative hidden sm:block" nxClickOutside (nxClickOutside)="menu() === 'lang' && menu.set(null)">
+          <button type="button" class="btn btn-ghost btn-sm !px-2.5" (click)="toggleMenu('lang')"><nx-icon name="languages" [size]="17" /><b class="text-xs">{{ i18n.lang().toUpperCase() }}</b></button>
+          @if (menu() === 'lang') {
+            <div class="absolute right-0 z-50 mt-2 w-40 animate-rise rounded-xl border border-line bg-surface p-1.5 shadow-pop">
+              <button type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] hover:bg-surface-2" (click)="setLang('fr')">Français @if (i18n.lang() === 'fr') { <nx-icon name="check" [size]="15" class="text-brand" /> }</button>
+              <button type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] hover:bg-surface-2" (click)="setLang('en')">English @if (i18n.lang() === 'en') { <nx-icon name="check" [size]="15" class="text-brand" /> }</button>
+            </div>
+          }
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-icon hidden sm:inline-flex" (click)="theme.toggle()" [attr.aria-label]="theme.theme() === 'dark' ? ('header.light' | t) : ('header.dark' | t)"><nx-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="18" /></button>
+
+        <!-- Notifications -->
+        <div class="relative" nxClickOutside (nxClickOutside)="menu() === 'notif' && menu.set(null)">
+          <button type="button" class="btn btn-ghost btn-icon relative" (click)="toggleMenu('notif')" [attr.aria-label]="'header.notifications' | t">
+            <nx-icon name="bell" [size]="19" />
+            @if (notifications.unread() > 0) { <span class="absolute top-1.5 right-1.5 grid min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] leading-4 font-bold text-white">{{ notifications.unread() }}</span> }
+          </button>
+          @if (menu() === 'notif') {
+            <div class="absolute right-0 z-50 mt-2 w-[min(380px,calc(100vw-1.5rem))] animate-rise overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+              <div class="flex items-center justify-between border-b border-line px-4 py-3"><h3 class="text-sm font-semibold">Notifications</h3><button type="button" class="text-xs font-semibold text-brand hover:underline" (click)="notifications.markAllRead()">Tout marquer comme lu</button></div>
+              <ul class="max-h-[380px] divide-y divide-line overflow-y-auto">
+                @for (n of notifications.internal().slice(0, 12); track n.id) {
+                  <li><button type="button" class="flex w-full gap-3 px-4 py-3 text-left hover:bg-surface-2" (click)="openNotification(n.link, n.id)">
+                    <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full" [class]="levelClass(n.level)"><nx-icon [name]="levelIcon(n.level)" [size]="15" /></span>
+                    <span class="min-w-0 flex-1"><span class="flex items-start justify-between gap-2"><b class="text-[13px] leading-snug" [class.font-semibold]="!n.read" [class.font-medium]="n.read">{{ n.title }}</b>@if (!n.read) { <i class="mt-1.5 size-2 shrink-0 rounded-full bg-brand"></i> }</span>
+                    <span class="mt-0.5 block text-xs leading-snug text-muted">{{ n.body }}</span><span class="mt-1 block text-[11px] text-faint">{{ n.at | ago }}</span></span></button></li>
+                } @empty { <li><nx-empty icon="bell" title="Aucune notification" text="Vous êtes à jour." /></li> }
+              </ul>
+            </div>
+          }
+        </div>
+
+        <!-- Profil -->
+        <div class="relative" nxClickOutside (nxClickOutside)="menu() === 'user' && menu.set(null)">
+          <button type="button" class="flex items-center gap-2 rounded-full py-1 pr-1.5 pl-1 hover:bg-surface-2" (click)="toggleMenu('user')" [attr.aria-label]="'header.profile' | t">
+            @if (auth.user(); as u) { <nx-avatar [text]="auth.initials()" [color]="u.avatarColor" [size]="32" /> }<nx-icon name="chevron-down" [size]="14" class="hidden text-faint sm:block" />
+          </button>
+          @if (menu() === 'user') {
+            <div class="absolute right-0 z-50 mt-2 w-72 animate-rise overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+              <div class="flex items-center gap-3 border-b border-line p-4">
+                @if (auth.user(); as u) { <nx-avatar [text]="auth.initials()" [color]="u.avatarColor" [size]="42" /> }
+                <div class="min-w-0"><b class="block truncate text-sm">{{ auth.fullName() }}</b><span class="block truncate text-xs text-muted">{{ roleLabel() }}</span><span class="block truncate text-[11px] text-faint">{{ auth.user()?.email }}</span></div>
+              </div>
+              <div class="p-1.5 text-[13px]">
+                <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface-2" (click)="menu.set(null); profileOpen.set(true)"><nx-icon name="user" [size]="16" />{{ 'header.profile' | t }}</button>
+                <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface-2" (click)="theme.toggle()"><nx-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="16" />{{ theme.theme() === 'dark' ? ('header.light' | t) : ('header.dark' | t) }}</button>
+                <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface-2" (click)="switchProfile()"><nx-icon name="users-round" [size]="16" />{{ 'header.switchUser' | t }}</button>
+                @if (auth.can('tenant:admin') || auth.can('platform:manage')) { <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface-2" (click)="resetDemo()"><nx-icon name="rotate-ccw" [size]="16" />Réinitialiser les données démo</button> }
+                <div class="my-1 h-px bg-line"></div>
+                <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-danger hover:bg-danger/10" (click)="signOut()"><nx-icon name="log-out" [size]="16" />{{ 'header.logout' | t }}</button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="min-w-0 flex-1"><router-outlet /></main>
+  </div>
+
+  <!-- ============================ PROFIL ============================ -->
+  <nx-modal [(open)]="profileOpen" title="Mon profil" subtitle="Droits simulés pour la démonstration" [width]="520">
+    @if (auth.user(); as u) {
+      <div class="flex items-center gap-4">
+        <nx-avatar [text]="auth.initials()" [color]="u.avatarColor" [size]="56" />
+        <div><h3 class="text-lg font-semibold">{{ auth.fullName() }}</h3><p class="text-[13px] text-muted">{{ u.jobTitle }}</p><div class="mt-1.5"><nx-badge tone="info">{{ roleLabel() }}</nx-badge></div></div>
+      </div>
+      <dl class="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-[13px]">
+        <div><dt class="text-muted">Email</dt><dd class="font-medium">{{ u.email }}</dd></div>
+        <div><dt class="text-muted">Téléphone</dt><dd class="font-medium">{{ u.phone }}</dd></div>
+        <div><dt class="text-muted">Entreprise</dt><dd class="font-medium">{{ ctx.tenant()?.name ?? 'Kyao Consulting' }}</dd></div>
+        <div><dt class="text-muted">Statut</dt><dd><nx-status kind="user" [value]="u.status" /></dd></div>
+      </dl>
+      <h4 class="mt-6 mb-2 text-[13px] font-semibold">Permissions du rôle</h4>
+      <div class="flex flex-wrap gap-1.5">@for (p of permissionList(); track p) { <span class="rounded-md bg-surface-2 px-2 py-1 text-xs text-muted ring-1 ring-line">{{ p }}</span> }</div>
+      <p class="mt-5 rounded-xl bg-warning/10 p-3 text-xs leading-relaxed text-warning"><b>Simulation frontend.</b> Ces droits pilotent uniquement l’interface de démonstration. En production, l’authentification (Keycloak) et l’autorisation (Spring Security) seront appliquées côté serveur.</p>
+    }
+    <div footer><button type="button" class="btn btn-secondary" (click)="profileOpen.set(false)">Fermer</button><button type="button" class="btn btn-primary" (click)="profileOpen.set(false); switchProfile()">Changer de profil démo</button></div>
+  </nx-modal>
+
+  <!-- ============================== AIDE ============================== -->
+  <nx-modal [(open)]="helpOpen" title="Aide & guide de démonstration" subtitle="Kyao Nexus — The Intelligent Logistics Platform" [width]="620">
+    <div class="space-y-5 text-[13.5px]">
+      <section><h4 class="mb-2 font-semibold">Scénarios à tester</h4>
+        <ul class="space-y-2 text-muted">
+          <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">1</span><span><b class="text-ink">Créer un dossier</b> (Operations → Nouveau dossier), le faire évoluer de statut, puis le clôturer : le portail client se met à jour.</span></li>
+          <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">2</span><span><b class="text-ink">Ajouter une dépense &gt; 1,5 M FCFA</b> : elle déclenche un workflow de validation multi-niveaux dans Nexus Compliance et alimente le journal d’audit.</span></li>
+          <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">3</span><span><b class="text-ink">Interroger l’assistant IA</b> : « Quels dossiers sont en retard ? », « Résume-moi le dossier TR-2026-001 ».</span></li>
+          <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">4</span><span><b class="text-ink">Changer de profil</b> (menu avatar) pour constater les restrictions par rôle, ou ouvrir le portail client.</span></li>
+        </ul></section>
+      <section><h4 class="mb-2 font-semibold">Raccourcis</h4><p class="text-muted"><span class="kbd">Ctrl</span> + <span class="kbd">K</span> recherche globale · <span class="kbd">Échap</span> fermer un panneau</p></section>
+      <p class="rounded-xl bg-surface-2 p-3 text-xs leading-relaxed text-muted ring-1 ring-line">Les fonctions d’IA sont <b>simulées</b> à partir des données fictives : aucun modèle ni service OCR réel n’est connecté dans ce POC.</p>
+    </div>
+    <div footer><button type="button" class="btn btn-primary" (click)="helpOpen.set(false)">Compris</button></div>
+  </nx-modal>
+</div>
