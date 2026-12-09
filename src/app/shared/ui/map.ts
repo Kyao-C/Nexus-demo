@@ -64,7 +64,12 @@ export class NxMap {
 
   constructor() {
     afterNextRender(async () => {
-      this.L = await import('leaflet');
+      const leafletModule = await import('leaflet');
+      const leaflet = 'default' in leafletModule ? leafletModule.default : leafletModule;
+      if (!leaflet || typeof leaflet !== 'object' || !('map' in leaflet) || typeof leaflet.map !== 'function') {
+        throw new Error('Leaflet failed to load its map API.');
+      }
+      this.L = leaflet as typeof Leaflet;
       const L = this.L;
       this.map = L.map(this.host().nativeElement, { center: this.center(), zoom: this.zoom(), zoomControl: false, attributionControl: false, scrollWheelZoom: true, worldCopyJump: true, minZoom: 2 });
       L.tileLayer(LIGHT_TILES, { subdomains: 'abcd', maxZoom: 18, attribution: '© OpenStreetMap © CARTO' }).addTo(this.map);
